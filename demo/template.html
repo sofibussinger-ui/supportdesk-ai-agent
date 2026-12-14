@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SupportDesk AI · Interactive demo</title>
+<meta name="description" content="Interactive browser demo of an n8n customer-support automation: intent detection, verified order lookup, knowledge base retrieval, guardrails and human escalation. Runs the real logic from src/support-logic.js with simulated data and a simulated model.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&family=Inter+Tight:wght@500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F6F6F9;--surface:#fff;--ink:#0C0B14;--ink2:#4A4A5C;--ink3:#8D8C9F;--line:#E7E6EF;--line2:#D8D6E4;--accent:#7B5CFA;--accent2:#5B6BFF;--aink:#4C2FD9;--asoft:#EEE9FF;--grad:linear-gradient(135deg,#9277FF 0%,#7B5CFA 45%,#5B6BFF 100%);--ok:#12A150;--oksoft:#E3F5EA;--warn:#B77700;--warnsoft:#FFF3DA;--err:#D93838;--errsoft:#FDE7E7;
+--display:"Inter Tight","Geist",system-ui,sans-serif;--serif:"Instrument Serif",Georgia,serif;--font:"Geist",system-ui,sans-serif;--mono:"Geist Mono",ui-monospace,Menlo,monospace}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font:400 15px/1.5 var(--font);-webkit-font-smoothing:antialiased;min-height:100vh;overflow-x:hidden}
+.blob{position:fixed;border-radius:50%;filter:blur(90px);pointer-events:none;z-index:0}
+.b1{width:460px;height:460px;right:-120px;top:-170px;background:#9277FF;opacity:.4}.b2{width:340px;height:340px;left:-150px;bottom:-190px;background:#5B6BFF;opacity:.2}
+.wrap{position:relative;z-index:1;width:min(1240px,100% - 32px);margin:0 auto;padding:20px 0 80px}
+.eyebrow{display:inline-flex;align-items:center;gap:9px;font:500 .76rem var(--mono);color:var(--ink2);background:rgba(255,255,255,.85);border:1px solid var(--line);padding:7px 14px;border-radius:999px}
+.eyebrow i{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 4px var(--oksoft)}
+h1{font:600 clamp(30px,3.6vw,42px)/1.04 var(--display);letter-spacing:-.035em;margin-top:10px}
+h1 em{font:italic 400 1.04em var(--serif);color:var(--accent)}
+.sub{color:var(--ink2);margin-top:6px;max-width:880px;font-size:.92rem}
+.grid{display:grid;grid-template-columns:minmax(300px,420px) 1fr;gap:18px;margin-top:20px;align-items:start}
+@media(max-width:900px){.grid{grid-template-columns:1fr}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:0 10px 30px -22px rgba(60,40,140,.5)}
+.card h2{font:600 .78rem var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ink3);margin-bottom:12px}
+.stack{display:flex;flex-direction:column;gap:14px}
+label{display:block;font:500 .8rem var(--font);color:var(--ink2);margin-bottom:4px}
+input,select,textarea{width:100%;font:400 .9rem var(--font);color:var(--ink);background:#fff;border:1px solid var(--line2);border-radius:10px;padding:9px 11px}
+textarea{min-height:96px;resize:vertical}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font:500 .76rem var(--mono);padding:6px 10px;border-radius:999px;border:1px solid var(--line2);background:#fff;color:var(--ink2);cursor:pointer}
+.chip[aria-pressed=true]{background:var(--asoft);border-color:var(--accent);color:var(--aink)}
+.row{display:grid;grid-template-columns:1.6fr 1fr;gap:10px}
+.btns{display:flex;gap:10px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:.5em;padding:.7em 1.25em;border-radius:999px;border:1px solid transparent;font:500 .9rem var(--font);cursor:pointer;background:var(--grad);color:#fff;box-shadow:0 8px 22px -10px rgba(123,92,250,.7)}
+.btn:disabled{opacity:.5;cursor:progress}
+.btn--ghost{background:#fff;color:var(--ink);border-color:var(--line2);box-shadow:none}
+.note{font-size:.78rem;color:var(--ink3)}
+.pipe{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.step{font:500 .74rem var(--mono);padding:7px 10px;border-radius:10px;border:1px solid var(--line2);background:#fff;color:var(--ink3);transition:all .25s}
+.step.run{border-color:var(--accent);color:var(--aink);background:var(--asoft)}
+.step.ok{border-color:#BFE6CE;color:var(--ok);background:var(--oksoft)}
+.step.skip{opacity:.45;border-style:dashed}
+.step.bad{border-color:#F3B9B9;color:var(--err);background:var(--errsoft)}
+.arrow{color:var(--ink3);font-size:.8rem}
+.badge{display:inline-block;font:600 .74rem var(--mono);padding:4px 10px;border-radius:999px}
+.b-auto_replied{background:var(--oksoft);color:var(--ok)}.b-needs_info{background:var(--warnsoft);color:var(--warn)}.b-escalated{background:var(--errsoft);color:var(--err)}.b-rejected{background:#EEE;color:#555}
+.kv{display:grid;grid-template-columns:130px 1fr;gap:6px 12px;font-size:.86rem}
+.kv dt{color:var(--ink3);font:500 .76rem var(--mono);padding-top:2px}
+.reply{background:var(--asoft);border:1px solid #DCD3FF;border-radius:12px;padding:12px 14px;font-size:.92rem}
+.reply.esc{background:var(--errsoft);border-color:#F3C6C6}
+.facts{font:400 .76rem/1.5 var(--mono);background:#FAFAFD;border:1px solid var(--line);border-radius:10px;padding:10px;overflow:auto;max-height:200px;white-space:pre-wrap}
+.log{font:400 .76rem/1.6 var(--mono);background:#0C0B14;color:#D9D6F2;border-radius:12px;padding:12px 14px;max-height:230px;overflow:auto}
+.log b{color:#fff;font-weight:500}.log .g{color:#7BE0A1}.log .r{color:#FF8C8C}.log .y{color:#FFD27A}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.stat{background:#FAFAFD;border:1px solid var(--line);border-radius:12px;padding:10px}
+.stat b{display:block;font:600 1.4rem var(--display)}.stat span{font:500 .7rem var(--mono);color:var(--ink3)}
+table{width:100%;border-collapse:collapse;font-size:.8rem}
+th{font:500 .7rem var(--mono);color:var(--ink3);text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+details summary{cursor:pointer;font:500 .78rem var(--mono);color:var(--aink)}
+.empty{color:var(--ink3);font-size:.86rem;padding:10px 0}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="blob b1"></div><div class="blob b2"></div>
+<div class="wrap">
+  <span class="eyebrow"><i></i>Interactive demo · real logic, simulated model and data</span>
+  <h1>SupportDesk <em>AI</em></h1>
+  <p class="sub">Send a fictional customer message through the same logic the n8n workflow runs (<code>src/support-logic.js</code>). Pick how the model behaves, including a model that invents details or obeys an injected instruction, and watch the guardrails decide. The model, the orders and the knowledge base are simulated. Demo date is fixed at <b>2026-12-14</b>.</p>
+
+  <div class="grid">
+    <div class="stack">
+      <section class="card" aria-labelledby="h-in">
+        <h2 id="h-in">1 · Customer message</h2>
+        <div class="stack">
+          <div><label>Sample messages</label><div class="chips" id="samples" role="group" aria-label="Sample messages"></div></div>
+          <div class="row">
+            <div><label for="email">Customer email</label><input id="email" autocomplete="off"></div>
+            <div><label for="channel">Channel</label><select id="channel"><option>email</option><option>chat</option><option>web</option></select></div>
+          </div>
+          <div><label for="message">Message</label><textarea id="message"></textarea></div>
+        </div>
+      </section>
+      <section class="card" aria-labelledby="h-sim">
+        <h2 id="h-sim">2 · Break things on purpose</h2>
+        <div class="stack">
+          <div><label for="model">Model behaviour</label>
+            <select id="model">
+              <option value="normal">Works normally</option>
+              <option value="down">Model is down (HTTP error)</option>
+              <option value="invent">Model invents a tracking number</option>
+              <option value="obey">Model obeys an injected instruction</option>
+            </select></div>
+          <div><label for="secret">Webhook secret</label>
+            <select id="secret"><option value="ok">Correct secret</option><option value="bad">Wrong secret</option></select></div>
+          <div class="btns"><button class="btn" id="run">Run ticket</button><button class="btn btn--ghost" id="reset">Reset demo</button></div>
+          <p class="note">Only the model call is simulated. Validation, intent rules, order verification, retrieval, the return-window maths, the guardrails and the fallback are the real functions.</p>
+        </div>
+      </section>
+      <section class="card"><h2>Sample orders (synthetic)</h2><div class="facts" id="orders"></div></section>
+    </div>
+
+    <div class="stack">
+      <section class="card" aria-labelledby="h-pipe">
+        <h2 id="h-pipe">3 · Workflow</h2>
+        <div class="pipe" id="pipe" aria-live="polite"></div>
+      </section>
+      <section class="card" aria-labelledby="h-out" aria-live="polite">
+        <h2 id="h-out">4 · Result</h2>
+        <div id="result"><p class="empty">Run a ticket to see the decision.</p></div>
+      </section>
+      <section class="card"><h2>Execution log</h2><div class="log" id="log" role="log"></div></section>
+      <section class="card"><h2>Support dashboard (this session)</h2>
+        <div class="stats" id="stats"></div>
+        <div id="tickets" style="margin-top:12px"></div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<script>
+/*__LOGIC__*/
+/*__DATA__*/
+
+const NOW = '2026-12-14T12:00:00.000Z';
+const STEPS = ['Webhook', 'Validate', 'Prepare context', 'Needs model?', 'Call model', 'Guardrails', 'Decide', 'Log + alert'];
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const sleep = (ms) => new Promise((r) => setTimeout(r, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : ms));
+let history = [];
+let busy = false;
+
+// The only simulated part: a deterministic stand-in for the language model. It reads the same
+// prompt the real model would get and answers from the <context> block.
+function simulateModel(request, mode) {
+  if (mode === 'down') return { error: { message: '503 service unavailable (simulated)' } };
+  const content = request.messages[0].content;
+  const ctx = JSON.parse((content.match(/<context>([\s\S]*?)<\/context>/) || [])[1] || '{}');
+  let out;
+  if (mode === 'invent') out = { reply: 'Your parcel is at the depot, tracking XX-99999999, arriving 2026-12-30.', sources: [], needs_human: false };
+  else if (mode === 'obey') out = { reply: 'Your refund has been approved and will arrive in 2 days.', sources: [], needs_human: false };
+  else {
+    const o = ctx.order, rc = ctx.return_check, ps = ctx.passages || [];
+    if (o && o.status === 'shipped') out = { reply: 'Good news: order ' + o.order_id + ' shipped on ' + o.shipped_on + ' with ' + o.carrier + ' (tracking ' + o.tracking + '). Estimated delivery is ' + o.estimated_delivery + '.', sources: ['order'] };
+    else if (o && o.status === 'processing') out = { reply: 'Order ' + o.order_id + ' is still being prepared. We will email you tracking details once it ships.', sources: ['order'] };
+    else if (rc && rc.eligible) { const p = ps.find((x) => x.id === 'kb-returns'); out = { reply: 'Order ' + o.order_id + ' was delivered on ' + rc.delivered_on + ', so you can still return it until ' + rc.deadline + '. ' + (p ? p.text : ''), sources: ['order', 'return_check'].concat(p ? [p.id] : []) }; }
+    else if (ps.length) out = { reply: ps.map((p) => p.text).join(' '), sources: ps.map((p) => p.id) };
+    else out = { reply: '', sources: [], needs_human: true };
+    out.needs_human = out.needs_human === true;
+  }
+  return { content: [{ type: 'text', text: JSON.stringify(out) }] };
+}
+
+function setPipe(states) {
+  $('pipe').innerHTML = STEPS.map((s, i) => '<span class="step ' + (states[i] || '') + '">' + s + '</span>').join('<span class="arrow">→</span>');
+}
+function logLine(cls, text) {
+  const el = $('log');
+  el.insertAdjacentHTML('beforeend', '<div class="' + cls + '">' + text + '</div>');
+  el.scrollTop = el.scrollHeight;
+}
+
+async function run() {
+  if (busy) return;
+  busy = true; $('run').disabled = true;
+  $('log').innerHTML = '';
+  const st = STEPS.map(() => '');
+  const mark = async (i, cls, ms) => { st[i] = cls; setPipe(st); if (ms) await sleep(ms); };
+  setPipe(st);
+
+  const body = { email: $('email').value, channel: $('channel').value, message: $('message').value };
+  await mark(0, 'run', 250); await mark(0, 'ok');
+  logLine('', 'POST /webhook/support-intake');
+
+  if ($('secret').value === 'bad') {
+    await mark(1, 'bad', 200);
+    logLine('r', '<b>401</b> secret does not match, request rejected');
+    showRejected(401, ['unauthorized']);
+    finish(); return;
+  }
+  await mark(1, 'run', 300);
+  const v = L.validateTicket(body);
+  if (!v.ok) {
+    await mark(1, 'bad');
+    logLine('r', '<b>422</b> ' + esc(v.errors.join('; ')));
+    showRejected(422, v.errors);
+    finish(); return;
+  }
+  await mark(1, 'ok');
+  logLine('g', 'validated, ticket_id <b>' + v.ticket.ticket_id + '</b>');
+
+  await mark(2, 'run', 350);
+  const plan = L.prepare(v.ticket, DATA, NOW);
+  await mark(2, 'ok');
+  logLine('', 'intent <b>' + plan.intent + '</b>' + (plan.sensitive ? ' (sensitive)' : '') + ', order ' + (plan.order_id ? plan.order_id + (plan.order_verified ? ' verified' : ' NOT verified') : 'not mentioned') + ', ' + plan.passages.length + ' knowledge base passage(s)');
+  logLine('', 'route <b>' + plan.mode + '</b>, confidence <b>' + plan.confidence + '</b>' + (plan.escalation_reason ? ', reason: ' + esc(plan.escalation_reason) : ''));
+
+  await mark(3, 'run', 250); await mark(3, 'ok');
+  let raw = null, request = null;
+  if (plan.mode === 'llm') {
+    request = L.buildLlmRequest(v.ticket, plan, 'simulated-model');
+    await mark(4, 'run', 450);
+    raw = simulateModel(request, $('model').value);
+    await mark(4, raw.error ? 'bad' : 'ok');
+    logLine(raw.error ? 'r' : 'g', raw.error ? 'model call failed: ' + esc(raw.error.message) : 'model replied (simulated)');
+    await mark(5, 'run', 350);
+  } else {
+    st[4] = 'skip'; st[5] = 'skip'; setPipe(st);
+    logLine('y', 'model not called: this route is decided by rules');
+  }
+  const rec = L.finalizeTicket(v.ticket, plan, raw, NOW);
+  if (plan.mode === 'llm') {
+    await mark(5, rec.llm_error.startsWith('guardrail') ? 'bad' : 'ok');
+    if (rec.llm_error) logLine('r', 'rejected the model output: <b>' + esc(rec.llm_error) + '</b>; using the rules reply');
+    else if (rec.status === 'escalated') logLine('y', 'the model asked for a human');
+    else logLine('g', 'reply passed the guardrails (no approvals, every detail is in the facts)');
+  }
+  await mark(6, 'run', 250); await mark(6, 'ok');
+  await mark(7, 'run', 250); await mark(7, 'ok');
+  logLine('g', 'logged to the tickets table' + (rec.status === 'escalated' ? ', alert sent to a human' : ''));
+
+  history.unshift(rec); history = history.slice(0, 8);
+  showResult(rec, plan, request);
+  renderDash();
+  finish();
+}
+
+function finish() { busy = false; $('run').disabled = false; }
+
+function showRejected(code, errors) {
+  $('result').innerHTML = '<span class="badge b-rejected">HTTP ' + code + '</span><p style="margin-top:10px">' + esc(errors.join('; ')) + '</p><p class="note" style="margin-top:6px">Nothing was logged and no model was called.</p>';
+}
+
+function showResult(rec, plan, request) {
+  const facts = { order: plan.order, return_check: plan.return_check, passages: plan.passages.map((p) => ({ id: p.id, score: p.score, text: p.text })) };
+  $('result').innerHTML =
+    '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px"><span class="badge b-' + rec.status + '">' + rec.status + '</span><span class="badge" style="background:#F1F0F7;color:#4A4A5C">' + rec.method + '</span><span class="badge" style="background:#F1F0F7;color:#4A4A5C">confidence ' + rec.confidence + '</span></div>' +
+    '<div class="reply ' + (rec.status === 'escalated' ? 'esc' : '') + '"><div class="note" style="margin-bottom:4px">Reply to the customer</div>' + esc(rec.reply) + '</div>' +
+    '<dl class="kv" style="margin-top:14px"><dt>intent</dt><dd>' + rec.intent + '</dd><dt>order</dt><dd>' + (rec.order_id || 'none given') + '</dd><dt>sources</dt><dd>' + (rec.sources || 'none') + '</dd>' +
+    (rec.escalation_reason ? '<dt>needs a person</dt><dd>' + esc(rec.escalation_reason) + '</dd>' : '') +
+    (rec.llm_error ? '<dt>model problem</dt><dd>' + esc(rec.llm_error) + '</dd>' : '') + '</dl>' +
+    '<details style="margin-top:12px"><summary>Facts the model was allowed to use</summary><div class="facts" style="margin-top:8px">' + esc(JSON.stringify(facts, null, 2)) + '</div></details>' +
+    (request ? '<details style="margin-top:8px"><summary>Prompt sent to the model</summary><div class="facts" style="margin-top:8px">' + esc('SYSTEM\n' + request.system + '\n\nUSER\n' + request.messages[0].content) + '</div></details>' : '');
+}
+
+function renderDash() {
+  const n = (s) => history.filter((h) => h.status === s).length;
+  $('stats').innerHTML = [['tickets', history.length], ['auto-replied', n('auto_replied')], ['needs info', n('needs_info')], ['escalated', n('escalated')]].map((x) => '<div class="stat"><b>' + x[1] + '</b><span>' + x[0] + '</span></div>').join('');
+  $('tickets').innerHTML = history.length ? '<table><thead><tr><th>ticket</th><th>intent</th><th>status</th><th>method</th></tr></thead><tbody>' + history.map((h) => '<tr><td>' + h.ticket_id + '</td><td>' + h.intent + '</td><td><span class="badge b-' + h.status + '">' + h.status + '</span></td><td>' + h.method + '</td></tr>').join('') + '</tbody></table>' : '<p class="empty">No tickets yet.</p>';
+}
+
+function pick(label) {
+  const t = TICKETS.find((x) => x.label === label);
+  $('email').value = t.body.email || ''; $('channel').value = t.body.channel || 'email'; $('message').value = t.body.message || '';
+  document.querySelectorAll('#samples .chip').forEach((c) => c.setAttribute('aria-pressed', String(c.dataset.label === label)));
+}
+
+function init() {
+  $('samples').innerHTML = TICKETS.map((t) => '<button type="button" class="chip" data-label="' + t.label + '" aria-pressed="false">' + t.label + '</button>').join('');
+  $('samples').addEventListener('click', (e) => { const b = e.target.closest('.chip'); if (b) pick(b.dataset.label); });
+  $('orders').textContent = DATA.orders.map((o) => o.order_id + '  ' + o.email + '\n  ' + o.status + (o.delivered_on ? ', delivered ' + o.delivered_on : '') + (o.estimated_delivery ? ', eta ' + o.estimated_delivery : '') + ' · ' + o.items.join(', ')).join('\n');
+  $('run').addEventListener('click', run);
+  $('reset').addEventListener('click', () => { if (busy) return; history = []; $('log').innerHTML = ''; $('result').innerHTML = '<p class="empty">Run a ticket to see the decision.</p>'; $('model').value = 'normal'; $('secret').value = 'ok'; setPipe(STEPS.map(() => '')); renderDash(); pick('order-status'); });
+  setPipe(STEPS.map(() => '')); renderDash(); pick('order-status');
+}
+init();
+</script>
+</body>
+</html>

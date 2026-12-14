@@ -1,0 +1,13 @@
+{
+  "name": "supportdesk-ai-agent",
+  "version": "1.0.0",
+  "description": "n8n workflow that answers customer support requests from order data and a knowledge base, with guardrails, human escalation and a rules fallback.",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "build": "node scripts/build-workflow.js && node scripts/build-demo.js",
+    "test": "node --test test/*.test.js",
+    "mock": "node mock/llm-mock.js",
+    "test:integration": "bash scripts/run-integration.sh"
+  }
+}
